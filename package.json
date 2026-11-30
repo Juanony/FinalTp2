@@ -1,0 +1,19 @@
+{
+  "name": "proyecto-hotel-api",
+  "version": "1.0.0",
+  "description": "API RESTful para gestionar las habitaciones de un hotel",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "token": "node scripts/generarToken.js"
+  },
+  "author": "Juan Cruz Onorato Estrada",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.24.7"
+  }
+}

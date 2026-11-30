@@ -1,0 +1,208 @@
+# ============================================================
+# Pruebas manuales - API Hotel (REST Client)
+# Requiere la extensión "REST Client" (Huachao Mao) de VS Code.
+# Levantar el servidor antes: npm start
+# ============================================================
+#
+# CÓMO GENERAR UN JWT DE PRUEBA
+# 1. Tener JWT_SECRET definido en el archivo .env (ver .env.example).
+# 2. En una terminal, en la raíz del proyecto, ejecutar:
+#        npm run token
+# 3. Copiar el token impreso y pegarlo en la variable @token de abajo.
+#    El token es válido por 1 hora (firmado con JWT_SECRET).
+#
+# CÓMO OBTENER UN ID
+# Ejecutar "Crear habitación" y copiar el "id" de la respuesta en @id.
+# ============================================================
+
+@baseUrl = http://localhost:3000/api/v1
+@token = PEGAR_ACA_EL_TOKEN_GENERADO_CON_npm_run_token
+@id = PEGAR_ACA_EL_ID_DE_UNA_HABITACION
+
+
+# ============================================================
+# 1. CREAR HABITACIÓN - POST /habitaciones (sin autenticación)
+# ============================================================
+
+### Crear habitación (sin fechaAlta: se asigna la fecha actual YYYY-MM-DD) -> 201
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101",
+  "plazasDisponibles": 2
+}
+
+### Crear habitación con fechaAlta -> 201
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Habitación Doble 202",
+  "plazasDisponibles": 4,
+  "fechaAlta": "2026-01-15"
+}
+
+### Error: nombre vacío -> 400
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "plazasDisponibles": 2
+}
+
+### Error: plazasDisponibles negativo -> 400
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Habitación inválida",
+  "plazasDisponibles": -1
+}
+
+### Error: plazasDisponibles no entero -> 400
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Habitación inválida",
+  "plazasDisponibles": 1.5
+}
+
+
+# ============================================================
+# 2. LISTAR HABITACIONES - GET /habitaciones (sin autenticación)
+# ============================================================
+
+### Listar habitaciones -> 200
+GET {{baseUrl}}/habitaciones
+
+
+# ============================================================
+# 3. OBTENER HABITACIÓN - GET /habitaciones/:id (sin autenticación)
+# ============================================================
+
+### Obtener habitación existente -> 200
+GET {{baseUrl}}/habitaciones/{{id}}
+
+### Obtener habitación inexistente -> 404
+GET {{baseUrl}}/habitaciones/id-inexistente
+
+
+# ============================================================
+# 4. UPDATE SIN JWT - PUT /habitaciones/:id
+# ============================================================
+
+### Update sin token -> 401
+PUT {{baseUrl}}/habitaciones/{{id}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 3
+}
+
+### Update con token inválido -> 403
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer token-invalido
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 3
+}
+
+
+# ============================================================
+# 5. UPDATE CON JWT VÁLIDO - PUT /habitaciones/:id
+# Regla: plazasDisponibles solo puede quedar igual o subir exactamente 1.
+# Ejemplo con la "Suite 101" creada con plazasDisponibles = 2:
+#   válidos: 2, 3  |  inválidos: 1, 4, 10
+# ============================================================
+
+### Update válido: mismo valor de plazas (2 -> 2) -> 200
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 2
+}
+
+### Update válido: incrementa en 1 (2 -> 3) -> 200
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 3
+}
+
+### Error: incrementa más de 1 (3 -> 10) -> 400
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 10
+}
+
+### Error: disminuye (3 -> 1) -> 400
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 renovada",
+  "plazasDisponibles": 1
+}
+
+### Error: nombre vacío -> 400
+PUT {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "   ",
+  "plazasDisponibles": 3
+}
+
+### Error: habitación inexistente -> 404
+PUT {{baseUrl}}/habitaciones/id-inexistente
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "plazasDisponibles": 1
+}
+
+
+# ============================================================
+# 6. DELETE PROTEGIDO - DELETE /habitaciones/:id
+# ============================================================
+
+### Delete sin token -> 401
+DELETE {{baseUrl}}/habitaciones/{{id}}
+
+### Delete con token válido -> 200
+DELETE {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+
+### Delete de una habitación ya eliminada -> 404
+DELETE {{baseUrl}}/habitaciones/{{id}}
+Authorization: Bearer {{token}}
+
+
+# ============================================================
+# 7. POKEMON CSV - GET /pokemon/csv (sin autenticación)
+# Consulta los Pokémon 1 al 15 en la PokeAPI, guarda
+# database/pokemon_15.csv y responde con Content-Type: text/csv.
+# ============================================================
+
+### Generar CSV de Pokémon -> 200 (text/csv)
+GET {{baseUrl}}/pokemon/csv
